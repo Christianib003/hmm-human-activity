@@ -1,0 +1,26 @@
+Window seconds: 2.0  Overlap: 0.75  Hz: 100
+
+Counts per activity (Session A):
+label
+standing    8
+walking     8
+still       7
+jumping     5
+
+Counts per activity (Session B):
+label
+walking     10
+standing     9
+still        7
+jumping      5
+
+Per-file window stats:
+session                                              file  windows  rows  win_size  step
+      A  sessionA_jumping-2025-10-22_14-18-01_cleaned.csv        5   409       200    50
+      A sessionA_standing-2025-10-22_14-14-30_cleaned.csv        8   571       200    50
+      A    sessionA_still-2025-10-22_14-04-17_cleaned.csv        7   529       200    50
+      A  sessionA_walking-2025-10-22_14-09-20_cleaned.csv        8   566       200    50
+      B  sessionB_jumping-2025-10-22_14-20-39_cleaned.csv        5   448       200    50
+      B sessionB_standing-2025-10-22_14-15-42_cleaned.csv        9   620       200    50
+      B    sessionB_still-2025-10-22_14-06-44_cleaned.csv        7   529       200    50
+      B  sessionB_walking-2025-10-22_14-12-24_cleaned.csv       10   679       200    50

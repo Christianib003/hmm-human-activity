@@ -1,0 +1,5 @@
+,standing,walking,jumping,still
+standing,9,0,0,0
+walking,2,8,0,0
+jumping,0,0,5,0
+still,0,0,0,7
