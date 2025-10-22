@@ -1,0 +1,5 @@
+Split,Model,MacroF1
+Val,Baseline,1.0
+Val,EM,1.0
+Test,Baseline,0.9472222222222222
+Test,EM,0.8623188405797102
