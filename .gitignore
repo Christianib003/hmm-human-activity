@@ -1,0 +1,11 @@
+# Helper files
+project_cards.md
+
+# Python
+__pycache__/
+*.ipynb_checkpoints
+.venv/
+
+# OS & editors
+.DS_Store
+.vscode/
