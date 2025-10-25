@@ -63,28 +63,28 @@ def extract_features_from_list(data_list, window_size_sec, overlap_ratio):
     each window, and returns the final feature sequences (X) and labels (Z).
     """
     sensor_cols = ['accel_x', 'accel_y', 'accel_z', 'gyro_x', 'gyro_y', 'gyro_z']
-    X_sequences = [] # List of feature DataFrames, one per recording
-    Z_sequences = [] # List of label arrays, one per recording
+    X_sequences = []
+    Z_sequences = []
     
     for df, label in data_list:
         if df.empty:
             continue
             
-        # 1. Calculate sampling rate for this specific recording
-        time_diff = df['time'].diff().mean()
+        # Calculate sampling rate
+        time_diff = df['seconds'].diff().mean()
         if time_diff == 0 or pd.isna(time_diff):
-            continue # Skip if time data is bad
+            continue 
             
         sampling_rate = 1.0 / time_diff
         
-        # 2. Convert time-based window to sample-based
+        # Convert time-based window to sample-based
         window_size = int(window_size_sec * sampling_rate)
         step_size = int(window_size * (1.0 - overlap_ratio))
 
         if window_size == 0 or step_size == 0:
             continue # Skip if recording is too short
 
-        # 3. Apply sliding window
+        # Apply sliding window
         window_features_list = []
         for start in range(0, len(df) - window_size + 1, step_size):
             end = start + window_size
