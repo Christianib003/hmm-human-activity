@@ -1,0 +1,6 @@
+# Zipped Raw Data Files
+data/raw/test/
+data/raw/train/
+
+# Environment
+.venv
