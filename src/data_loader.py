@@ -6,27 +6,54 @@ import zipfile
 import io
 
 def load_recording(zip_filepath):
+    """
+    Loads, merges, and trims a single recording from a Sensor Logger zip file.
+    
+    It reads Accelerometer.csv and Gyroscope.csv, renames their columns,
+    merges them on 'time' using an 'outer' merge, interpolates missing
+    values, and then trims the first 1 sec and last 2 sec.
+    """
     try:
-        with zipfile.ZipFile(zip_filepath, 'r') as zf:
-            # Read accelerometer data
-            with zf.open('Accelerometer.csv') as f:
-                df_accel = pd.read_csv(io.TextIOWrapper(f, 'utf-8'))
-                df_accel.rename(columns={
-                    'x': 'accel_x', 'y': 'accel_y', 'z': 'accel_z'
-                }, inplace=True)
-
-            # Read gyroscope data
-            with zf.open('Gyroscope.csv') as f:
-                df_gyro = pd.read_csv(io.TextIOWrapper(f, 'utf-8'))
-                df_gyro.rename(columns={
-                    'x': 'gyro_x', 'y': 'gyro_y', 'z': 'gyro_z'
-                }, inplace=True)
+        df_accel, df_gyro = pd.DataFrame(), pd.DataFrame()
         
-        # Merge on 'time'
-        merged_df = pd.merge(df_accel, df_gyro, on='time', how='inner', 
+        with zipfile.ZipFile(zip_filepath, 'r') as zf:
+            # Read accelerometer data if it exists
+            if 'Accelerometer.csv' in zf.namelist():
+                with zf.open('Accelerometer.csv') as f:
+                    df_accel = pd.read_csv(io.TextIOWrapper(f, 'utf-8'))
+                    df_accel.rename(columns={
+                        'x': 'accel_x', 'y': 'accel_y', 'z': 'accel_z'
+                    }, inplace=True)
+
+            # Read gyroscope data if it exists
+            if 'Gyroscope.csv' in zf.namelist():
+                with zf.open('Gyroscope.csv') as f:
+                    df_gyro = pd.read_csv(io.TextIOWrapper(f, 'utf-8'))
+                    df_gyro.rename(columns={
+                        'x': 'gyro_x', 'y': 'gyro_y', 'z': 'gyro_z'
+                    }, inplace=True)
+        
+        # If either sensor is missing, we can't proceed
+        if df_accel.empty or df_gyro.empty:
+            print(f"SKIPPED (Missing Accel or Gyro file): {os.path.basename(zip_filepath)}")
+            return pd.DataFrame()
+
+        # --- NEW MERGE STRATEGY ---
+        # 1. Use an 'outer' merge to keep all timestamps
+        merged_df = pd.merge(df_accel, df_gyro, on='time', how='outer', 
                              suffixes=('_accel', '_gyro'))
         
+        # 2. Sort by time, as outer merge can mess up order
+        merged_df.sort_values(by='time', inplace=True)
+        
+        # 3. Interpolate to fill NaN gaps (linear is fine)
+        merged_df.interpolate(method='linear', inplace=True)
+        
+        # 4. Drop any rows that *still* have NaN (e.g., at the very start)
+        merged_df.dropna(inplace=True)
+        
         if merged_df.empty:
+            print(f"SKIPPED (merge/interpolate failed): {os.path.basename(zip_filepath)}")
             return pd.DataFrame()
 
         # Trim the data
@@ -36,14 +63,17 @@ def load_recording(zip_filepath):
         start_time = min_time + 1.0
         end_time = max_time - 2.0
         
-        # Handle recordings that are too short (less than 3s)
         if start_time >= end_time:
+            print(f"SKIPPED (too short, <= 3s): {os.path.basename(zip_filepath)}")
             return pd.DataFrame()
             
         trimmed_df = merged_df[
             (merged_df['time'] >= start_time) & 
             (merged_df['time'] <= end_time)
         ].copy()
+        
+        # Reset index for clean dataframes
+        trimmed_df.reset_index(drop=True, inplace=True)
         
         return trimmed_df
 
