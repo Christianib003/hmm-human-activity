@@ -7,3 +7,6 @@ data/raw/train/
 
 # Python Cache files
 __pycache__/
+
+# Large Model Files
+models/
