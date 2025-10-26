@@ -37,7 +37,7 @@ def prepare_data_for_hmm(X_sequences, Z_sequences, label_encoder_to_use=None):
 
 def compute_startprob(Z_sequences_encoded, n_states):
     """
-    Calculates the supervised initial state probabilities (pi)
+    Calculates the initial state probabilities (pi)
     by counting the first state of each training sequence.
     """
     startprob = np.zeros(n_states)
@@ -53,7 +53,7 @@ def compute_startprob(Z_sequences_encoded, n_states):
 
 def compute_transmat(Z_sequences_encoded, n_states):
     """
-    Calculates the supervised transition matrix (A)
+    Calculates the transition matrix (A)
     by counting all transitions in the training data.
     """
     transmat = np.zeros((n_states, n_states))
@@ -65,21 +65,19 @@ def compute_transmat(Z_sequences_encoded, n_states):
             transmat[from_state, to_state] += 1
             
     # Normalize each row to get probabilities
-    # Add a small value (1e-6) to avoid division by zero if a state never transitions
     row_sums = transmat.sum(axis=1) + 1e-6
     transmat = transmat / row_sums[:, np.newaxis]
     return transmat
 
 def compute_means(X_concat, Z_concat_encoded, n_states):
     """
-    Calculates the supervised means for the emission probabilities (B)
+    Calculates the means for the emission probabilities (B)
     by averaging the features for each state.
     """
     n_features = X_concat.shape[1]
     means = np.zeros((n_states, n_features))
     
     for i in range(n_states):
-        # Find all feature vectors that correspond to state 'i'
         state_features = X_concat[Z_concat_encoded == i]
         
         if len(state_features) > 0:
@@ -88,23 +86,19 @@ def compute_means(X_concat, Z_concat_encoded, n_states):
     return means
 
 
-def train_supervised_hmm(X_train_concat, Z_train_encoded, train_lengths, n_states, n_iter=100):
+def train_hmm(X_train_concat, Z_train_encoded, train_lengths, n_states, n_iter=100):
     """
-    Instantiates and trains a Gaussian HMM using SUPERVISED initialization
+    Instantiates and trains a Gaussian HMM using initialization
     ONLY for the emission means.
     """
-    print(f"Training SUPERVISED HMM with {n_states} hidden states (Means-Only)...")
+    print(f"Training HMM with {n_states} hidden states (Means-Only)...")
     
-    # --- 1. Calculate supervised parameters (MEANS ONLY) ---
-    print("Calculating supervised B (means)...")
+    print("Calculating B (means)...")
     
-    # Flatten Z for mean calculation
     Z_train_concat = np.concatenate(Z_train_encoded)
     
-    # We only compute the means
     means = compute_means(X_train_concat, Z_train_concat, n_states)
     
-    # --- 2. Instantiate the model ---
     model = hmm.GaussianHMM(
         n_components=n_states, 
         covariance_type="diag",
@@ -112,23 +106,14 @@ def train_supervised_hmm(X_train_concat, Z_train_encoded, train_lengths, n_state
         tol=1e-2,
         random_state=42,
         verbose=True,
-        # We will initialize 's', 't', and 'c' from scratch
-        # but NOT 'm' (means)
-        init_params="stc" 
+        init_params="stc",
+        min_covar=1e-3
     )
     
-    # --- 3. Manually set ONLY the means ---
     model.means_ = means
-    
-    # --- 4. Train the model ---
-    # The .fit() call will now:
-    # - KEEP our supervised 'means_' as the starting point
-    # - RANDOMLY initialize 'startprob_', 'transmat_', 'covars_'
-    # - Fine-tune ALL of them.
-    print("Fine-tuning model (learning s, t, c from scratch)...")
     model.fit(X_train_concat, train_lengths)
     
-    print("Supervised (Means-Only) HMM training complete.")
+    print("HMM training complete.")
     return model
 
 
