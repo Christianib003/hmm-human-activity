@@ -1,6 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+from sklearn.metrics import confusion_matrix
+
 
 def plot_transition_matrix(model, labels):
     """
@@ -59,4 +61,33 @@ def plot_decoded_sequence(true_labels, predicted_labels, class_names):
     ax.legend(loc='best')
     ax.grid(axis='y', linestyle='--', alpha=0.7)
     plt.tight_layout()
+    plt.show()
+    
+
+def plot_confusion_matrix(Z_true_flat, Z_pred_flat, class_names):
+    """
+    Plots a confusion matrix as a heatmap.
+    """
+    cm = confusion_matrix(Z_true_flat, Z_pred_flat)
+    
+    cm_percent = cm.astype('float') / (cm.sum(axis=1)[:, np.newaxis] + 1e-6)
+    
+    labels = (
+        np.asarray(
+            [f"{count}\n({percent:.1%})" for count, percent in zip(cm.flatten(), cm_percent.flatten())]
+        )
+    ).reshape(cm.shape)
+
+    plt.figure(figsize=(10, 8))
+    sns.heatmap(
+        cm_percent,  # Plot percentages for the color scale
+        annot=labels,  # Show the counts and percentages
+        fmt='',        # Use the custom labels
+        cmap='Blues',
+        xticklabels=class_names,
+        yticklabels=class_names
+    )
+    plt.title('Confusion Matrix', fontsize=16)
+    plt.xlabel('Predicted Label', fontsize=12)
+    plt.ylabel('True Label', fontsize=12)
     plt.show()
