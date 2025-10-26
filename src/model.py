@@ -59,3 +59,23 @@ def train_hmm(X_concat, lengths, n_states, n_iter=100):
     
     print("HMM training complete.")
     return model
+
+
+def decode_sequences(model, X_sequences):
+    """
+    Decodes the most likely state sequence for a list of
+    observation sequences using the Viterbi algorithm.
+    """
+    predicted_sequences = []
+    print(f"Decoding {len(X_sequences)} sequences with Viterbi...")
+    
+    for X in X_sequences:
+        try:
+            log_prob, state_sequence = model.decode(X, algorithm="viterbi")
+            predicted_sequences.append(state_sequence)
+        except Exception as e:
+            print(f"Warning: Could not decode a sequence. Error: {e}")
+            predicted_sequences.append(np.array([]))
+            
+    print("Decoding complete.")
+    return predicted_sequences
