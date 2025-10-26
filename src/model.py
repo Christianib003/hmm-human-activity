@@ -1,0 +1,34 @@
+import numpy as np
+from sklearn.preprocessing import LabelEncoder
+
+def prepare_data_for_hmm(X_sequences, Z_sequences, label_encoder_to_use=None):
+    """
+    Prepares data for hmmlearn:
+    1. Encodes string labels (e.g., 'Walking') into integers (e.g., 0).
+    2. Concatenates all feature sequences into one giant array for .fit().
+    3. Keeps track of the length of each sequence for .predict().
+    
+    Args:
+        X_sequences (list): List of feature DataFrames (our observations).
+        Z_sequences (list): List of label arrays (our hidden states).
+        label_encoder_to_use (LabelEncoder, optional): A pre-fitted encoder to use.
+    
+    Returns:
+        tuple: (X_concat, Z_sequences_encoded, lengths, label_encoder)
+    """
+    
+    Z_flat = np.concatenate(Z_sequences)
+    
+    if label_encoder_to_use is None:
+        label_encoder = LabelEncoder()
+        label_encoder.fit(Z_flat)
+    else:
+        label_encoder = label_encoder_to_use
+        
+    Z_sequences_encoded = [label_encoder.transform(z) for z in Z_sequences]
+    
+    X_concat = np.concatenate(X_sequences)
+    
+    lengths = [len(seq) for seq in X_sequences]
+    
+    return X_concat, Z_sequences_encoded, lengths, label_encoder
