@@ -120,3 +120,33 @@ def decode_many(df: pd.DataFrame, feat_cols, params):
         g["pred_activity"] = g["y_pred"].map(idx2name)
         out_parts.append(g)
     return pd.concat(out_parts, ignore_index=True) if out_parts else df.copy()
+
+
+def confusion_from_decoded(df_dec: pd.DataFrame):
+    """Return confusion matrix (C×C, y=true rows, yhat=cols) and class order."""
+    idx = {s:i for i,s in enumerate(STATES)}
+    y_true = df_dec["activity"].map(idx).to_numpy()
+    y_pred = df_dec["pred_activity"].map(idx).to_numpy()
+    C = len(STATES)
+    cm = np.zeros((C, C), dtype=int)
+    for t, p in zip(y_true, y_pred):
+        cm[t, p] += 1
+    return cm, list(STATES)
+
+def class_metrics_from_cm(cm: np.ndarray):
+    """Per-class sensitivity (recall) & specificity, and overall accuracy."""
+    C = cm.shape[0]
+    totals = cm.sum()
+    per = []
+    for i in range(C):
+        TP = cm[i, i]
+        FN = cm[i, :].sum() - TP
+        FP = cm[:, i].sum() - TP
+        TN = totals - TP - FN - FP
+        sens = TP / (TP + FN) if (TP + FN) else 0.0
+        spec = TN / (TN + FP) if (TN + FP) else 0.0
+        per.append({"activity": STATES[i], "sensitivity": sens, "specificity": spec})
+    overall_acc = np.trace(cm) / totals if totals else 0.0
+    return pd.DataFrame(per), overall_acc
+
+
